@@ -1,0 +1,21 @@
+import { connectDB } from "./DB/connection.js";
+import globalErrorHandler from "./utils/errorHandling/errorHandler.js";
+import invalidApi from "./utils/errorHandling/invalidApi.js";
+import authRouter from "./modules/auth/auth.controller.js";
+import userRouter from "./modules/user/user.controller.js";
+import brandRouter from "./modules/brand/brand.controller.js";
+import productRouter from "./modules/product/product.controller.js";
+import categoryRouter from "./modules/category/category.controller.js";
+
+export const bootStrap = async (app, express) => {
+  app.use(express.json());
+  await connectDB();
+
+  app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/user", userRouter);
+  app.use("/api/v1/category", categoryRouter);
+  app.use("/api/v1/brand", brandRouter);
+  app.use("/api/v1/product", productRouter);
+  app.all("/{*any}", invalidApi);
+  app.use(globalErrorHandler);
+};
