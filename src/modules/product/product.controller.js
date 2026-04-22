@@ -16,7 +16,6 @@ router.post(
   asyncHandler(productService.createProduct),
 );
 
-
 router.patch(
   "/updateProduct/:productId",
   asyncHandler(isAuthenticated),
@@ -30,5 +29,9 @@ router.delete(
   isAuthorized(roles.admin),
   asyncHandler(productService.deleteProduct),
 );
+
+router.get("/getAllProducts", asyncHandler(productService.getAllProducts));
+
+router.get("/getProductById/:id", asyncHandler(productService.getProductById));
 
 export default router;

@@ -16,19 +16,26 @@ router.post(
   categoryService.createCategory,
 );
 
-
-router.patch("/updateCategory/:id",
+router.patch(
+  "/updateCategory/:id",
   asyncHandler(isAuthenticated),
   isAuthorized(roles.admin),
   uploadCloud().single("logo"),
-  asyncHandler(categoryService.updateCategory)
-)
+  asyncHandler(categoryService.updateCategory),
+);
 
 router.delete(
   "/deleteCategory/:id",
   asyncHandler(isAuthenticated),
   isAuthorized(roles.admin),
   asyncHandler(categoryService.deleteCategory),
+);
+
+router.get("/getAllCategories", asyncHandler(categoryService.getAllCategories));
+
+router.get(
+  "/getCategoryById/:id",
+  asyncHandler(categoryService.getCategoryById),
 );
 
 export default router;

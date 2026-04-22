@@ -75,3 +75,36 @@ export const deleteCategory = async (req, res, next) => {
     .status(200)
     .json({ success: true, message: "brand deleted successfully" });
 };
+
+
+
+export const getAllCategories = async (req, res, next) => {
+  let { page = 1, limit = 10 } = req.query;
+  const skip = (page - 1) * limit;
+  const totalDocs = await categoryModel.countDocuments();
+
+  const categories = await categoryModel
+    .find()
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit);
+
+  if (categories.length == 0)
+    return next(new Error("no categories were found", { cause: 404 }));
+  return res.status(200).json({
+    success: true,
+    data: categories,
+    currentPage: page,
+    totalPages: Math.ceil(totalDocs / limit),
+    totalCategories: totalDocs,
+  });
+};
+
+export const getCategoryById = async (req, res, next) => {
+  const { id } = req.params;
+  const category = await categoryModel.findById(id);
+  if (!category) return next(new Error("category is not found", { cause: 404 }));
+  return res.status(200).json({ success: true, data: category });
+  
+};
+   

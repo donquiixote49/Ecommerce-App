@@ -70,3 +70,33 @@ export const deleteBrand = async (req, res, next) => {
     .status(200)
     .json({ success: true, message: "brand deleted successfully" });
 };
+
+export const getAllBrands = async (req, res, next) => {
+  let { page = 1, limit = 10 } = req.query;
+  const skip = (page - 1) * limit;
+  const totalDocs = await brandModel.countDocuments();
+
+  const brands = await brandModel
+    .find()
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit);
+
+  if (brands.length == 0)
+    return next(new Error("no brands were found", { cause: 404 }));
+  return res.status(200).json({
+    success: true,
+    data: brands,
+    currentPage: page,
+    totalPages: Math.ceil(totalDocs / limit),
+    totalBrands: totalDocs,
+  });
+};
+
+export const getBrandById = async (req, res, next) => {
+  const { id } = req.params;
+  const brand = await brandModel.findById(id);
+  if (!brand) return next(new Error("brand is not found", { cause: 404 }));
+  return res.status(200).json({ success: true, data: brand });
+  
+};

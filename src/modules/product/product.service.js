@@ -88,3 +88,72 @@ export const deleteProduct = async (req, res, next) => {
   await productModel.deleteOne({ _id: productId });
   return res.status(200).json({ message: "product deleted successfully" });
 };
+
+export const getAllProducts = async (req, res, next) => {
+  let {
+    page = 1,
+    limit = 10,
+    keyword,
+    category,
+    minPrice,
+    maxPrice,
+    sort,
+  } = req.query;
+
+  page = Number(page) || 1;
+  limit = Number(limit) || 10;
+  const skip = (page - 1) * limit;
+
+  let filter = {};
+
+  // search by keyword in name or description
+  if (keyword) {
+    filter.$text = { $search: keyword };
+  }
+
+  // category filter
+  if (category) {
+    filter.category = category;
+  }
+
+  // price range filter
+
+  if (minPrice || maxPrice) {
+    filter.price = {};
+
+    if (minPrice) filter.price.$gte = Number(minPrice);
+    if (maxPrice) filter.price.$lte = Number(maxPrice);
+  }
+
+  // sorting
+  let sortOption = {};
+  if (sort === "price") sortOption.price = 1;
+  else if (sort === "-price") sortOption.price = -1;
+  else sortOption.createdAt = -1;
+
+  const totalProducts = await productModel.countDocuments(filter);
+
+  const products = await productModel
+    .find(filter)
+    .sort(sortOption)
+    .skip(skip)
+    .limit(limit);
+
+  if (!products.length)
+    return next(new Error("no products were found", { cause: 404 }));
+
+  return res.status(200).json({
+    success: true,
+    data: products,
+    currentPage: page,
+    totalPages: Math.ceil(totalProducts / limit),
+    totalProducts,
+  });
+};
+
+export const getProductById = async (req, res, next) => {
+  const { id } = req.params;
+  const product = await productModel.findById(id);
+  if (!product) return next(new Error("product is not found", { cause: 404 }));
+  return res.status(200).json({ success: true, data: product });
+};

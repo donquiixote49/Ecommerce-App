@@ -65,6 +65,8 @@ productSchema.virtual("inStock").get(function () {
   return this.quantity > 0;
 });
 
+productSchema.index({ name: "text", description: "text" });
+
 const productModel = model("Product", productSchema);
 
 export default productModel;

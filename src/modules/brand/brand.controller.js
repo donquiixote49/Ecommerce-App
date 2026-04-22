@@ -30,4 +30,8 @@ router.delete(
   asyncHandler(brandService.deleteBrand),
 );
 
+router.get("/getAllBrands", asyncHandler(brandService.getAllBrands));
+
+router.get("/getBrandById/:id", asyncHandler(brandService.getBrandById));
+
 export default router;
