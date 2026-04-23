@@ -18,7 +18,7 @@ export const updatePassword = async (req, res, next) => {
   const updatedUser = await userModel.findByIdAndUpdate(
     user._id,
     { password: updatedPassword, credentialChangeTime: Date.now() },
-    { new: true },
+    { returnDocument: "after" },
   );
   return res.status(200).json({
     success: true,
