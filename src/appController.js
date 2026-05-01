@@ -6,10 +6,12 @@ import userRouter from "./modules/user/user.controller.js";
 import brandRouter from "./modules/brand/brand.controller.js";
 import productRouter from "./modules/product/product.controller.js";
 import categoryRouter from "./modules/category/category.controller.js";
+import cors from "cors"
 
 export const bootStrap = async (app, express) => {
   app.use(express.json());
   await connectDB();
+  app.use(cors())
 
   app.use("/api/v1/auth", authRouter);
   app.use("/api/v1/user", userRouter);
@@ -18,4 +20,5 @@ export const bootStrap = async (app, express) => {
   app.use("/api/v1/product", productRouter);
   app.all("/{*any}", invalidApi);
   app.use(globalErrorHandler);
+  
 };

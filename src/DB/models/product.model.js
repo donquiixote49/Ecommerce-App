@@ -29,7 +29,6 @@ const productSchema = new Schema(
     brand: {
       type: Types.ObjectId,
       ref: "Brand",
-      required: true,
     },
     categoryId: {
       type: Types.ObjectId,

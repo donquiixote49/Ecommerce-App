@@ -15,6 +15,14 @@ router.post(
 );
 
 
+router.get(
+  "/getLoggedInUser",
+  asyncHandler(isAuthenticated),
+  asyncHandler(userService.getLoggedInUser)
+  
+)
+
+
 
 
 

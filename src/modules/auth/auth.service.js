@@ -1,7 +1,7 @@
 import userModel from "../../DB/models/user.model.js";
 import randomstring from "randomstring";
 import { compareHash, hash } from "../../utils/hash/hash.js";
-import { createToken } from "../../utils/token/token.js";
+import { createToken, verifyToken } from "../../utils/token/token.js";
 import otpModel from "../../DB/models/otp.model.js";
 import { emailEmitter, emailSubject } from "../../utils/email/email.event.js";
 
@@ -56,12 +56,12 @@ export const login = async (req, res, next) => {
   const accessToken = createToken({
     payload: { id: user._id, isLoggedIn: true },
     signature: process.env.JWT_ACCESS_TOKEN_SECRET_KEY,
-    options: { expiresIn: "15m" },
+    options: { expiresIn: process.env.TOKEN_EXPIRE_TIME },
   });
   const refreshToken = createToken({
     payload: { id: user._id, isLoggedIn: true },
     signature: process.env.JWT_REFRESH_TOKEN_SECRET_KEY,
-    options: { expiresIn: "7d" },
+    options: { expiresIn: process.env.REFRESH_TOKEN_EXPIRE_TIME },
   });
 
   return res.status(200).json({
@@ -106,4 +106,29 @@ export const resetPassword = async (req, res, next) => {
   res
     .status(200)
     .json({ success: true, message: "password reset successfully" });
+};
+
+export const newAccessToken = async (req, res, next) => {
+  const { refreshToken } = req.body;
+  const payload = verifyToken({ token: refreshToken });
+  const user = await userModel.findById(payload.id);
+  if (!user) return next(new Error("invalid refresh token", { cause: 404 }));
+
+  if (
+    parseInt((user.changeCredentialTime?.getTime() || 0) / 1000) >= payload.iat
+  ) {
+    return next(new Error(`please log in again`, { cause: 400 }));
+  }
+
+  const accessToken = createToken({
+    payload: { id: user._id, isLoggedIn: true, email: user.email },
+    options: { expiresIn: process.env.TOKEN_EXPIRE_TIME },
+  });
+
+  return res.status(200).json({
+    success: true,
+    data: {
+      accessToken,
+    },
+  });
 };

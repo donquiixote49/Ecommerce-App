@@ -9,5 +9,6 @@ router.post("/activateAccount", asyncHandler(authService.activateAccount));
 router.post("/login", asyncHandler(authService.login));
 router.post("/forgotPassword", asyncHandler(authService.forgotPassword));
 router.post("/resetPassword", asyncHandler(authService.resetPassword));
+router.post("/newAccessToken",asyncHandler(authService.newAccessToken))
 
 export default router;

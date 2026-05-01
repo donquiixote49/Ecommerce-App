@@ -1,6 +1,7 @@
 import productModel from "../../DB/models/product.model.js";
 import randomstring from "randomstring";
 import cloudinary from "../../utils/fileUploading/cloudinary.config.js";
+import brandModel from "../../DB/models/brand.model.js";
 
 export const createProduct = async (req, res, next) => {
   const { name } = req.body;
@@ -156,4 +157,50 @@ export const getProductById = async (req, res, next) => {
   const product = await productModel.findById(id);
   if (!product) return next(new Error("product is not found", { cause: 404 }));
   return res.status(200).json({ success: true, data: product });
+};
+
+export const getProductsByCategory = async (req, res, next) => {
+  let { page = 1, limit = 3 } = req.query;
+  const skip = (page - 1) * limit;
+
+  const { categoryId } = req.params;
+  const totalProducts = await productModel.countDocuments({ categoryId });
+
+  const products = await productModel
+    .find({ categoryId })
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit);
+  if (products.length === 0)
+    return next(new Error("no products were found ", { cause: 404 }));
+  return res.status(200).json({
+    success: true,
+    data: products,
+    currentPage: page,
+    totalPages: Math.ceil(totalProducts / limit),
+    totalProducts,
+  });
+};
+
+export const getProductsByBrand = async (req, res, next) => {
+  let { page = 1, limit = 3 } = req.query;
+  const skip = (page - 1) * limit;
+
+  const { brandId } = req.params;
+  const totalProducts = await productModel.countDocuments({ brand: brandId });
+
+  const products = await productModel
+    .find({ brand: brandId })
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit);
+  if (products.length === 0)
+    return next(new Error("no products were found ", { cause: 404 }));
+  return res.status(200).json({
+    success: true,
+    data: products,
+    currentPage: page,
+    totalPages: Math.ceil(totalProducts / limit),
+    totalProducts,
+  });
 };

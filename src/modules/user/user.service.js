@@ -26,3 +26,13 @@ export const updatePassword = async (req, res, next) => {
     updatedUser,
   });
 };
+
+export const getLoggedInUser = async (req, res, next) => {
+  const { user } = req;
+  return res.status(200).json({
+    success: true,
+    data: {
+      user,
+    },
+  });
+};

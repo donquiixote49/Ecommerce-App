@@ -34,4 +34,17 @@ router.get("/getAllProducts", asyncHandler(productService.getAllProducts));
 
 router.get("/getProductById/:id", asyncHandler(productService.getProductById));
 
+router.get(
+  "/getProductsByCategory/:categoryId",
+  asyncHandler(productService.getProductsByCategory),
+);
+
+router.get(
+  "/getProductsByBrand/:brandId",
+  asyncHandler(productService.getProductsByBrand),
+);
+
+
+
+
 export default router;
