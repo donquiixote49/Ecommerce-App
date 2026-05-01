@@ -16,7 +16,7 @@ const productSchema = new Schema(
       unique: true,
       lowercase: true,
     },
-    quantity: {
+    stock: {
       type: Number,
       required: true,
       min: 0,
@@ -46,10 +46,10 @@ const productSchema = new Schema(
         public_id: String,
       },
     ],
-    cloudFolder:{
-      type:String,
-      required:true,
-    }
+    cloudFolder: {
+      type: String,
+      required: true,
+    },
   },
   { timestamps: true },
 );
@@ -61,7 +61,7 @@ productSchema.pre("save", async function () {
 });
 
 productSchema.virtual("inStock").get(function () {
-  return this.quantity > 0;
+  return this.stock > 0;
 });
 
 productSchema.index({ name: "text", description: "text" });
