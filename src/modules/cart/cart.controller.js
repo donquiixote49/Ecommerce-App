@@ -9,9 +9,37 @@ const router = Router();
 
 router.post(
   "/addToCart",
-  asyncHandler(isAuthenticated()),
+  asyncHandler(isAuthenticated),
   isAuthorized(roles.user),
   asyncHandler(cartService.addToCart),
+);
+
+router.patch(
+  "/updateCart/:productId",
+  asyncHandler(isAuthenticated),
+  isAuthorized(roles.user),
+  asyncHandler(cartService.updateCart),
+);
+
+router.delete(
+  "/removeFromCart/:productId",
+  asyncHandler(isAuthenticated),
+  isAuthorized(roles.user),
+  asyncHandler(cartService.removeFromCart),
+);
+
+router.delete(
+  "/clearCart",
+  asyncHandler(isAuthenticated),
+  isAuthorized(roles.user),
+  asyncHandler(cartService.clearCart),
+);
+
+router.get(
+  "/getCart",
+  asyncHandler(isAuthenticated),
+  isAuthorized(roles.user),
+  asyncHandler(cartService.getCart),
 );
 
 export default router;

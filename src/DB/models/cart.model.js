@@ -1,4 +1,4 @@
-const { Schema, Types } = require("mongoose");
+import { model, Schema, Types } from "mongoose";
 
 const cartSchema = new Schema(
   {
@@ -18,7 +18,6 @@ const cartSchema = new Schema(
         quantity: {
           type: Number,
           required: true,
-          min: 1,
         },
         price: {
           type: Number,
@@ -32,6 +31,13 @@ const cartSchema = new Schema(
   },
   { timestamps: true },
 );
+
+cartSchema.methods.calcTotalPrice = function () {
+  this.totalPrice = this.items.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0,
+  );
+};
 
 const cartModel = model("Cart", cartSchema);
 
