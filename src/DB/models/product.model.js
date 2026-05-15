@@ -63,7 +63,7 @@ productSchema.pre("save", async function () {
 productSchema.virtual("inStock").get(function () {
   return this.stock > 0;
 });
-
+  
 productSchema.index({ name: "text", description: "text" });
 
 const productModel = model("Product", productSchema);

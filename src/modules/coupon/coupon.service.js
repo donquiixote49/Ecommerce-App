@@ -12,18 +12,13 @@ import {
 } from "../../utils/helpers/helpers.js";
 
 export const createCoupon = async (req, res, next) => {
-  const { code, discountType, discountValue, expiresAt } = req.body;
+  const { code, discountType, discountValue } = req.body;
 
   if (!code || !discountType || !discountValue === undefined)
     return next(
       new Error("code , discountType and discountValue are required", {
         cause: 400,
       }),
-    );
-
-  if (new Date(expiresAt) <= new Date())
-    return next(
-      new Error("coupon expire date must be in the future", { cause: 400 }),
     );
 
   const coupon = await couponModel.create({ ...req.body });
@@ -58,14 +53,16 @@ export const validateCouponForCart = async (req, res, next) => {
 
   const itemsPrice = await getCartItemsPrice(cart);
 
+
   const coupon = await couponModel.findOne({
     code: couponCode.toUpperCase().trim(),
     isActive: true,
   });
+  
 
   const shippingSettings = await shippingModel.findOne();
 
-  validateCoupon({ coupon, itemsPrice });
+  await validateCoupon({ couponCode, itemsPrice });
 
   const discountAmount = calcDiscountAmount({ coupon, itemsPrice });
   const priceAfterDicount = roundMoney(itemsPrice - discountAmount);

@@ -1,4 +1,4 @@
-import { discountTypes } from "../../DB/models/coupon.model.js";
+import couponModel, { discountTypes } from "../../DB/models/coupon.model.js";
 import productModel from "../../DB/models/product.model.js";
 import shippingModel from "../../DB/models/shipping.model.js";
 
@@ -35,7 +35,20 @@ export const getCartItemsPrice = async (cart) => {
   return roundMoney(itemsPrice);
 };
 
-export const validateCoupon = ({ coupon, itemsPrice }) => {
+export const validateCoupon = async ({ couponCode, itemsPrice, session }) => {
+  if (!couponCode || !itemsPrice)
+    throw new Error("coupon code and itemsPrice  are required", { cause: 400 });
+  const query = couponModel.findOne({
+    code: couponCode.toUpperCase().trim(),
+    isActive: true,
+  });
+
+  if (query) {
+    query.session(session);
+  }
+
+  const coupon = await query;
+
   if (!coupon) throw new Error("invalid coupon", { cause: 400 });
 
   if (coupon.expiresAt && coupon.expiresAt <= Date.now())
@@ -48,8 +61,59 @@ export const validateCoupon = ({ coupon, itemsPrice }) => {
     throw new Error(`Minimum order amount is ${coupon.minOrderAmount}`, {
       cause: 400,
     });
+
+  coupon.usedCount += 1;
+  await coupon.save({ session });
 };
 
 export const calcShipping = ({ price, settings }) => {
   return price >= settings?.freeShippingLimit ? 0 : settings?.shippingPrice;
 };
+
+export const buildOrderAndUpdateStock = async ({ cart, session }) => {
+  const orderItems = [];
+  let itemsPrice = 0;
+
+  for (const item of cart.items) {
+    const product = await productModel
+      .findById(item.productId)
+      .session(session);
+
+    if (!product) throw new Error("product not found", { cause: 404 });
+    if (item.quantity < 1)
+      throw new Error("invalid product quantity", { cause: 400 });
+
+    if (product.stock < item.quantity)
+      throw new Error(`not enough stock for ${product.name}`, { cause: 404 });
+
+    const subtotal = roundMoney(product.price * item.quantity);
+
+    const image = product.productImages[0]?.secure_url;
+
+    orderItems.push({
+      productId: product._id,
+      name: product.name,
+      image,
+      price: product.price,
+      quantity: item.quantity,
+      subtotal,
+    });
+    itemsPrice += subtotal;
+    product.stock -= item.quantity;
+    await product.save({ session });
+  }
+  return { orderItems, itemsPrice: roundMoney(itemsPrice) };
+};
+
+export const restoreOrderStock = async ({ order, session }) => {
+  for (const item of order.items) {
+    await productModel.updateOne(
+      { _id: item.productId },
+      { $inc: { stock: item.quantity } },
+      { session },
+    );
+  }
+};
+
+
+

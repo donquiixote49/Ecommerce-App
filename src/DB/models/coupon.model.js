@@ -46,9 +46,6 @@ const couponSchema = new Schema(
       min: 0,
       default: 0,
     },
-    expiresAt: {
-      type: Date,
-    },
     isActive: {
       type: Boolean,
       default: true,
