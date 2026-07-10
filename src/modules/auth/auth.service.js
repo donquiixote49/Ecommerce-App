@@ -55,12 +55,12 @@ export const login = async (req, res, next) => {
 
   const accessToken = createToken({
     payload: { id: user._id, isLoggedIn: true },
-    signature: process.env.JWT_ACCESS_TOKEN_SECRET_KEY,
+    signature: process.env.JWT_SECRET_KEY,
     options: { expiresIn: process.env.TOKEN_EXPIRE_TIME },
   });
   const refreshToken = createToken({
     payload: { id: user._id, isLoggedIn: true },
-    signature: process.env.JWT_REFRESH_TOKEN_SECRET_KEY,
+    signature: process.env.JWT_REFRESH_SECRET_KEY,
     options: { expiresIn: process.env.REFRESH_TOKEN_EXPIRE_TIME },
   });
 
@@ -110,18 +110,22 @@ export const resetPassword = async (req, res, next) => {
 
 export const newAccessToken = async (req, res, next) => {
   const { refreshToken } = req.body;
-  const payload = verifyToken({ token: refreshToken });
+  const payload = verifyToken({
+    token: refreshToken,
+    signature: process.env.JWT_REFRESH_SECRET_KEY,
+  });
   const user = await userModel.findById(payload.id);
   if (!user) return next(new Error("invalid refresh token", { cause: 404 }));
 
   if (
-    parseInt((user.changeCredentialTime?.getTime() || 0) / 1000) >= payload.iat
+    parseInt((user.credentialChangeTime?.getTime() || 0) / 1000) >= payload.iat
   ) {
     return next(new Error(`please log in again`, { cause: 400 }));
   }
 
   const accessToken = createToken({
     payload: { id: user._id, isLoggedIn: true, email: user.email },
+    signature: process.env.JWT_SECRET_KEY,
     options: { expiresIn: process.env.TOKEN_EXPIRE_TIME },
   });
 

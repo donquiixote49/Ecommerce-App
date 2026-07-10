@@ -5,16 +5,18 @@ import {
   calcDiscountAmount,
   calcShipping,
   getCartItemsPrice,
+  recalculateCart,
   roundMoney,
-  SHIPPING_PRICE,
-  TAX_RATE,
   validateCoupon,
+  TAX_RATE,
+  FREE_SHIPPING_LIMIT,
+  SHIPPING_PRICE,
 } from "../../utils/helpers/helpers.js";
 
 export const createCoupon = async (req, res, next) => {
   const { code, discountType, discountValue, expiresAt } = req.body;
 
-  if (!code || !discountType || !discountValue === undefined)
+  if (!code || !discountType || discountValue === undefined)
     return next(
       new Error("code , discountType and discountValue are required", {
         cause: 400,
@@ -56,6 +58,8 @@ export const validateCouponForCart = async (req, res, next) => {
   if (!cart || cart.items.length === 0)
     return next(new Error("cart is empty", { cause: 404 }));
 
+  await recalculateCart(cart);
+  
   const itemsPrice = await getCartItemsPrice(cart);
 
   const coupon = await couponModel.findOne({
@@ -64,6 +68,11 @@ export const validateCouponForCart = async (req, res, next) => {
   });
 
   const shippingSettings = await shippingModel.findOne();
+  const settings = shippingSettings || {
+    shippingPrice: SHIPPING_PRICE,
+    freeShippingLimit: FREE_SHIPPING_LIMIT,
+    taxRate: TAX_RATE,
+  };
 
   validateCoupon({ coupon, itemsPrice });
 
@@ -71,11 +80,10 @@ export const validateCouponForCart = async (req, res, next) => {
   const priceAfterDicount = roundMoney(itemsPrice - discountAmount);
   const shippingPrice = calcShipping({
     price: priceAfterDicount,
-    settings: shippingSettings,
+    settings,
   });
-  const taxPrice = roundMoney(priceAfterDicount * TAX_RATE);
+  const taxPrice = roundMoney(priceAfterDicount * settings.taxRate);
   const totalPrice = roundMoney(priceAfterDicount + shippingPrice + taxPrice);
-  console.log(shippingSettings);
 
   return res.status(200).json({
     success: true,

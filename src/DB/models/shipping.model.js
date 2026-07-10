@@ -12,6 +12,10 @@ const shippingSchema = new Schema(
       required: true,
       default: 1000,
     },
+    taxRate: {
+      type: Number,
+      default: 0.14,
+    },
   },
   { timestamps: true },
 );
@@ -19,3 +23,5 @@ const shippingSchema = new Schema(
 const shippingModel = model("Shipping", shippingSchema);
 
 export default shippingModel;
+
+

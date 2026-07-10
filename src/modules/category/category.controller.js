@@ -13,7 +13,7 @@ router.post(
   asyncHandler(isAuthenticated),
   isAuthorized(roles.admin),
   uploadCloud().single("logo"),
-  categoryService.createCategory,
+  asyncHandler(categoryService.createCategory),
 );
 
 router.patch(

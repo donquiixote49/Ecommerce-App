@@ -9,6 +9,7 @@ import categoryRouter from "./modules/category/category.controller.js";
 import cartRouter from "./modules/cart/cart.controller.js";
 import couponRouter from "./modules/coupon/coupon.controller.js";
 import adminRouter from "./modules/admin/admin.controller.js";
+import orderService from "./modules/order/order.controller.js";
 import cors from "cors";
 
 export const bootStrap = async (app, express) => {
@@ -23,6 +24,7 @@ export const bootStrap = async (app, express) => {
   app.use("/api/v1/cart", cartRouter);
   app.use("/api/v1/coupon", couponRouter);
   app.use("/api/v1/admin", adminRouter);
-  app.all("/{*any}", invalidApi);
+  app.use("/api/v1/order", orderService);
+  app.all("/*splat", invalidApi);
   app.use(globalErrorHandler);
 };

@@ -1,12 +1,13 @@
 import shippingModel from "../../DB/models/shipping.model.js";
 
 export const updateSettings = async (req, res, next) => {
-  const {shippingPrice , freeShippingLimit} = req.body
+  const { shippingPrice, freeShippingLimit, taxRate } = req.body;
   let settings = await shippingModel.findOneAndUpdate(
     {},
     {
       shippingPrice,
       freeShippingLimit,
+      taxRate,
     },
     { returnDocument: "after", runValidators: true },
   );
@@ -15,6 +16,7 @@ export const updateSettings = async (req, res, next) => {
     settings = await shippingModel.create({
       shippingPrice,
       freeShippingLimit,
+      taxRate,
     });
   }
 

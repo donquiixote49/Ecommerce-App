@@ -114,7 +114,7 @@ export const getAllProducts = async (req, res, next) => {
 
   // category filter
   if (category) {
-    filter.category = category;
+    filter.categoryId = category;
   }
 
   // price range filter

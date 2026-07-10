@@ -35,21 +35,26 @@ export const updateBrand = async (req, res, next) => {
   const brand = await brandModel.findById(id);
   if (!brand) return next(new Error("brand is not found", { cause: 404 }));
 
-  let logo;
+  const updateData = {};
+
+  if (name) updateData.name = name;
+
   if (req.file) {
-    await cloudinary.uploader.destroy(brand.logo.public_id);
+    if (brand.logo && brand.logo.public_id) {
+      await cloudinary.uploader.destroy(brand.logo.public_id);
+    }
     const { secure_url, public_id } = await cloudinary.uploader.upload(
       req.file.path,
       {
         folder: `${process.env.CLOUDINARY_Folder_NAME}/Brands/Logos/${brand.cloudFolder}`,
       },
     );
-    logo = { secure_url, public_id };
+    updateData.logo = { secure_url, public_id };
   }
 
   const updatedBrand = await brandModel.updateOne(
     { _id: id },
-    { $set: { name, logo } },
+    { $set: updateData },
   );
 
   return res

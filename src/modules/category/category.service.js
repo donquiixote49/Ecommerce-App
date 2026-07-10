@@ -37,23 +37,30 @@ export const updateCategory = async (req, res, next) => {
   const { name } = req.body;
   const category = await categoryModel.findById(id);
   if (!category) return next(new Error("category is not found"));
-  let logo;
+
+  const updateData = {};
+
+  if (name) {
+    updateData.name = name;
+    updateData.slug = name.toLowerCase().replace(/\s+/g, "-");
+  }
 
   if (req.file) {
-    await cloudinary.uploader.destroy(category.logo.public_id);
+    if (category.logo && category.logo.public_id) {
+      await cloudinary.uploader.destroy(category.logo.public_id);
+    }
     const { secure_url, public_id } = await cloudinary.uploader.upload(
       req.file.path,
       {
         folder: `${process.env.CLOUDINARY_Folder_NAME}/Categories/Logos/${category.cloudFolder}`,
       },
     );
-    logo = { secure_url, public_id };
+    updateData.logo = { secure_url, public_id };
   }
+
   const updatedCategory = await categoryModel.updateOne(
     { _id: id },
-    {
-      $set: { name, logo },
-    },
+    { $set: updateData },
   );
   return res
     .status(200)

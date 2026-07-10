@@ -10,11 +10,15 @@ export const emailSubject = {
 };
 
 emailEmitter.on("sendEmail", async ({email, otp, user , subject}) => {
-  await sendEmail({
-    to: email,
-    subject: subject,
-    html: registerTemplate(otp, user , subject),
-  });
+  try {
+    await sendEmail({
+      to: email,
+      subject: subject,
+      html: registerTemplate(otp, user , subject),
+    });
+  } catch (error) {
+    console.error(`Email sending failed: ${error.message}`);
+  }
 });
 
 

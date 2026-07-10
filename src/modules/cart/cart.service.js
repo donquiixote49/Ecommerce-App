@@ -1,5 +1,6 @@
 import cartModel from "../../DB/models/cart.model.js";
 import productModel from "../../DB/models/product.model.js";
+import { recalculateCart } from "../../utils/helpers/helpers.js";
 
 export const addToCart = async (req, res, next) => {
   const userId = req.user._id;
@@ -10,7 +11,22 @@ export const addToCart = async (req, res, next) => {
 
   if (product.stock < 1)
     return next(new Error("product is out of stock", { cause: 400 }));
+
+  if (quantity < 1)
+    return next(new Error("quantity must be greater than 0", { cause: 400 }));
+
+  if (product.stock < quantity)
+    return next(
+      new Error(`only ${product.stock} items are available in stock`, {
+        cause: 400,
+      }),
+    );
+
   let cart = await cartModel.findOne({ userId });
+
+  if (cart) {
+    await recalculateCart(cart);
+  }
 
   if (!cart) {
     cart = await cartModel.create({
@@ -33,11 +49,18 @@ export const addToCart = async (req, res, next) => {
   );
 
   if (itemExists) {
-    return res
-      .status(200)
-      .json({ message: "Product is already in the cart", cart });
+    const newQuantity = itemExists.quantity + quantity;
+    if (product.stock < newQuantity) {
+      return next(
+        new Error(`Cannot add more. Only ${product.stock} items are available in stock`, {
+          cause: 400,
+        })
+      );
+    }
+    itemExists.quantity = newQuantity;
+    itemExists.price = product.price;
   } else {
-    cart.items.push({ productId, price: product.price, quantity: 1 });
+    cart.items.push({ productId, price: product.price, quantity });
   }
 
   cart.calcTotalPrice();
@@ -66,12 +89,21 @@ export const updateCart = async (req, res, next) => {
   if (quantity === 0) {
     cart.items.splice(itemIndex, 1);
   } else {
+    const product = await productModel.findById(productId);
+    if (!product) return next(new Error("product not found", { cause: 404 }));
+    if (product.stock < quantity) {
+      return next(
+        new Error(`only ${product.stock} items are available in stock`, {
+          cause: 400,
+        }),
+      );
+    }
     cart.items[itemIndex].quantity = quantity;
+    cart.items[itemIndex].price = product.price;
   }
 
-  cart.calcTotalPrice();
+  await recalculateCart(cart);
 
-  await cart.save();
   return res.status(200).json({
     success: true,
     message:
@@ -95,12 +127,10 @@ export const removeFromCart = async (req, res, next) => {
     return next(new Error("product is not found in the cart ", { cause: 404 }));
   cart.items.splice(itemIndex, 1);
 
-  cart.calcTotalPrice();
-
-  await cart.save();
+  await recalculateCart(cart);
   return res
     .status(200)
-    .json({ succesS: true, message: "product removed from cart", cart });
+    .json({ success: true, message: "product removed from cart", cart });
 };
 
 export const clearCart = async (req, res, next) => {
@@ -121,5 +151,7 @@ export const getCart = async (req, res, next) => {
   const userId = req.user._id;
   const cart = await cartModel.findOne({ userId });
   if (!cart) return next(new Error("cart is not found", { cause: 404 }));
+
+  await recalculateCart(cart);
   return res.status(200).json({ success: true, cart });
 };
