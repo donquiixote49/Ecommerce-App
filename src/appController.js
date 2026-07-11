@@ -16,7 +16,7 @@ export const bootStrap = async (app, express) => {
   app.use(express.json());
   await connectDB();
   app.use(cors());
-  app.app.get("/", (req, res) => {
+  app.get("/", (req, res) => {
     res.json({
       message:
         "Welcome to the E-commerce APIS running on nodejs, express and mongodb",
